@@ -81,6 +81,8 @@ export const Navbar: React.FC = () => {
               href={siteContent.navigation.cta.href}
               size="sm"
               className="hidden sm:inline-flex text-xs sm:text-sm font-medium"
+              trackName="cta_clicked"
+              trackParams={{ location: "navbar_desktop", label: siteContent.navigation.cta.label }}
             >
               {siteContent.navigation.cta.label}
             </Button>
@@ -122,6 +124,8 @@ export const Navbar: React.FC = () => {
                 href={siteContent.navigation.cta.href}
                 size="md"
                 className="w-full"
+                trackName="cta_clicked"
+                trackParams={{ location: "navbar_mobile", label: siteContent.navigation.cta.label }}
                 onClick={() => setMobileMenuOpen(false)}
               >
                 {siteContent.navigation.cta.label}

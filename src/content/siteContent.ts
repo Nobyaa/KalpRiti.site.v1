@@ -144,7 +144,7 @@ export const siteContent = {
       ],
       explainer: {
         title: "What just happened:",
-        text: "A standard interactive page lets people click around static elements. An interadaptive campaign reorganizes what the customer sees, learns, and does next based on the choices they make. One campaign. Zero guesswork. Significantly higher conversion.",
+        text: "A standard interactive page lets people click around static elements. An interadaptive campaign reorganizes what the customer sees, learns, and does next based on the choices they make. One campaign. Built around buyer intent, and designed to improve conversion.",
       },
       disclaimer: "Built with transparent, choice-based adaptation. No hidden cookies or behavioral tracking.",
     },
@@ -163,7 +163,7 @@ export const siteContent = {
         },
         {
           title: "The Interadaptive Campaign Experience",
-          desc: "Our flagship engagement: narrative film, custom 3D/adaptive digital build, and conversion paths.",
+          desc: "Our flagship engagement: narrative film, custom interactive or 3D/WebGL digital build, and conversion paths.",
           flagship: true,
         },
         {
@@ -196,11 +196,11 @@ export const siteContent = {
         flagship: true,
         tag: "FLAGSHIP ENGAGEMENT",
         subtitle:
-          "For founders with a launch, campaign or revenue goal who want a complete, high-converting campaign system built—not just planned.",
+          "For founders with a launch, campaign or revenue goal who want a complete, conversion-focused campaign system built—not just planned.",
         included: [
           "Core narrative strategy & campaign positioning",
           "Cinematic campaign film concept and creative direction",
-          "One custom Interadaptive web experience (responsive, mobile-first WebGL/3D)",
+          "One custom Interadaptive web experience (responsive, mobile-first interactive build; 3D/WebGL when the product requires it)",
           "Choice-based multi-path architecture (tailored to your key buyer personas)",
           "Conversion paths and next steps matched to what each visitor explores",
           "Full event analytics setup & conversion tracking plan",
@@ -284,7 +284,7 @@ export const siteContent = {
         {
           num: "3",
           name: "Build the Experience",
-          desc: "The film concept, 3D interaction, and conversion paths are engineered together as one unified engine.",
+          desc: "The film concept, interactive experience (including 3D where appropriate), and conversion paths are engineered together as one unified engine.",
         },
         {
           num: "4",
@@ -313,7 +313,7 @@ export const siteContent = {
       whatItShows: [
         "How a cinematic campaign story decides what a visitor explores",
         "How different visitor choices lead to tailored, relevant next steps",
-        "A working demonstration of our interadaptive methodology in code and 3D",
+        "A working demonstration of our interadaptive methodology as an interactive product experience",
       ],
       whatItDoesNotShowHeading: "What it doesn't show",
       whatItDoesNotShow:
@@ -377,6 +377,15 @@ export const siteContent = {
         label: "What are you trying to launch or communicate?",
         placeholder: "A sentence or two about your product is plenty.",
         helper: "A sentence or two is enough.",
+      },
+      engagement: {
+        label: "Interested engagement",
+        helper: "Optional — choose if you already have a tier in mind.",
+        options: [
+          "Strategy & Narrative Blueprint",
+          "The Interadaptive Campaign Experience",
+          "Campaign Growth Partner",
+        ],
       },
       challenge: {
         label: "Primary communication challenge",

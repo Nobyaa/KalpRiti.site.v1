@@ -4,10 +4,25 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
 
-    // Log the incoming lead on the server console so it is never lost even if external webhook fails
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const email = typeof body?.email === "string" ? body.email.trim() : "";
+    const company = typeof body?.company === "string" ? body.company.trim() : "";
+
+    if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !company) {
+      return NextResponse.json(
+        { error: "Please provide your name, a valid work email, and company or product link." },
+        { status: 400 }
+      );
+    }
+
+    // Log the incoming lead metadata on the server console so inquiry receipt is traceable
     console.log("[KALPRITI NEW INQUIRY RECEIVED]:", {
       timestamp: new Date().toISOString(),
-      ...body,
+      engagement: body?.engagement || "",
+      challenge: body?.challenge || "",
+      preferredContact: body?.preferredContact || "Email",
+      sourceIntent: body?.sourceIntent || "",
+      hasAttribution: Boolean(body?.attribution),
     });
 
     const googleScriptUrl = process.env.GOOGLE_SCRIPT_URL;

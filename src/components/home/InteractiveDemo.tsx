@@ -21,6 +21,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 const choiceIcons = [ShieldCheck, Palette, Zap, Clock];
 
@@ -33,8 +34,20 @@ export const InteractiveDemo: React.FC = () => {
     demo.choices.find((c) => c.id === selectedId) || demo.choices[0];
 
   const handleSelect = (id: number) => {
+    const choice = demo.choices.find((c) => c.id === id);
+    if (!hasInteracted) {
+      setHasInteracted(true);
+      trackEvent("interactive_demo_started", {
+        first_choice_id: id,
+        first_choice_label: choice?.label,
+      });
+    }
     setSelectedId(id);
-    if (!hasInteracted) setHasInteracted(true);
+    trackEvent("interactive_demo_choice", {
+      choice_id: id,
+      choice_label: choice?.label,
+      persona: choice?.persona,
+    });
   };
 
   return (
@@ -172,6 +185,13 @@ export const InteractiveDemo: React.FC = () => {
               href={currentChoice.actionHref}
               size="md"
               className="shadow-md text-xs sm:text-sm font-semibold"
+              trackName="cta_clicked"
+              trackParams={{
+                location: "interactive_demo",
+                choice_id: currentChoice.id,
+                intent: currentChoice.actionHref.split("intent=")[1] || "",
+                label: currentChoice.actionLabel,
+              }}
             >
               {currentChoice.actionLabel}
             </Button>

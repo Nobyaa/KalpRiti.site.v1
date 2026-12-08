@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Container } from "@/components/ui/Container";
 import { siteContent } from "@/content/siteContent";
 import { Mail, ArrowUpRight } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 export const Footer: React.FC = () => {
   const { socials } = siteContent;
@@ -50,6 +51,12 @@ export const Footer: React.FC = () => {
               ))}
               <Link
                 href="/contact"
+                onClick={() =>
+                  trackEvent("cta_clicked", {
+                    location: "footer",
+                    label: "Discuss a Campaign",
+                  })
+                }
                 className="text-sm font-semibold text-accent hover:text-accent-deep transition-colors focus-visible:outline-accent"
               >
                 Discuss a Campaign →
@@ -64,6 +71,12 @@ export const Footer: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="KalpRiti Instagram"
+                onClick={() =>
+                  trackEvent("social_clicked", {
+                    platform: "instagram",
+                    location: "footer",
+                  })
+                }
                 className="p-2.5 rounded-full bg-ink/5 hover:bg-accent/10 text-ink/80 hover:text-accent border border-ink/10 hover:border-accent/30 transition-all focus-visible:outline-accent"
               >
                 <svg
@@ -81,6 +94,12 @@ export const Footer: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="KalpRiti LinkedIn"
+                onClick={() =>
+                  trackEvent("social_clicked", {
+                    platform: "linkedin",
+                    location: "footer",
+                  })
+                }
                 className="p-2.5 rounded-full bg-ink/5 hover:bg-accent/10 text-ink/80 hover:text-accent border border-ink/10 hover:border-accent/30 transition-all focus-visible:outline-accent"
               >
                 <svg
@@ -95,6 +114,7 @@ export const Footer: React.FC = () => {
               {/* Email Button with Hover Reveal on Desktop & Always Visible on Mobile */}
               <a
                 href={`mailto:${socials.email}`}
+                onClick={() => trackEvent("email_clicked", { location: "footer" })}
                 onMouseEnter={() => setIsEmailHovered(true)}
                 onMouseLeave={() => setIsEmailHovered(false)}
                 aria-label={`Email KalpRiti: ${socials.email}`}
@@ -120,7 +140,7 @@ export const Footer: React.FC = () => {
         </div>
 
         <div className="mt-8 pt-5 border-t border-ink/5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink/50">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4">
             <p>© {new Date().getFullYear()} KalpRiti. All rights reserved.</p>
             <Link
               href="/privacy"

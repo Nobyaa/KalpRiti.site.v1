@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
@@ -12,10 +12,13 @@ import { Hairline } from "@/components/ui/Hairline";
 import { siteContent } from "@/content/siteContent";
 import { CheckCircle2, AlertCircle, Loader2, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getStoredUtmAttribution, trackEvent } from "@/lib/analytics";
+import { resolveIntentParam } from "@/lib/contactIntent";
 
 function ContactFormInner() {
   const searchParams = useSearchParams();
   const intentParam = searchParams.get("intent");
+  const serviceParam = searchParams.get("service");
 
   const { contact } = siteContent;
   const [formData, setFormData] = useState({
@@ -24,51 +27,68 @@ function ContactFormInner() {
     phone: "",
     preferredContact: "Email",
     company: "",
+    engagement: "",
     challenge: "",
     message: "",
   });
 
+  const [intentContext, setIntentContext] = useState<string>("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const formStartedRef = useRef(false);
 
-  // Pre-select challenge based on intent parameter from Home demo
-  useEffect(() => {
-    if (intentParam === "launch") {
-      setFormData((prev) => ({
-        ...prev,
-        challenge: "We're launching and don't have the narrative yet",
-      }));
-    } else if (intentParam === "communication-challenge") {
-      setFormData((prev) => ({
-        ...prev,
-        challenge: "Customers don't understand the product",
-      }));
-    } else if (intentParam === "price-comparison") {
-      setFormData((prev) => ({
-        ...prev,
-        challenge: "People compare us mainly on price",
-      }));
-    } else if (intentParam === "scaling") {
-      setFormData((prev) => ({
-        ...prev,
-        challenge: "We can't explain what makes us different",
-      }));
+  const markFormStarted = () => {
+    if (!formStartedRef.current) {
+      formStartedRef.current = true;
+      trackEvent("contact_form_started", {
+        source_intent: intentParam || undefined,
+      });
     }
-  }, [intentParam]);
+  };
+
+  // Pre-select challenge and/or engagement from incoming URL parameters
+  useEffect(() => {
+    const resolved = resolveIntentParam(intentParam, serviceParam);
+    if (resolved.engagement || resolved.challenge || resolved.contextLabel) {
+      setFormData((prev) => ({
+        ...prev,
+        engagement: resolved.engagement ?? prev.engagement,
+        challenge: resolved.challenge ?? prev.challenge,
+      }));
+      setIntentContext(resolved.contextLabel || "");
+    }
+  }, [intentParam, serviceParam]);
 
   const validate = () => {
     const errs: Record<string, string> = {};
     if (!formData.name.trim()) {
       errs.name = "Please provide your name and role.";
     }
-    if (!formData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (
+      !formData.email.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+    ) {
       errs.email = "Please provide a valid work email so we can reply.";
     }
     if (!formData.company.trim()) {
-      errs.company = "A product link or company name helps us review the product.";
+      errs.company =
+        "A product link or company name helps us review the product.";
     }
+    if (
+      (formData.preferredContact === "WhatsApp" ||
+        formData.preferredContact === "Call") &&
+      !formData.phone.trim()
+    ) {
+      errs.phone = `Please add a phone number for ${formData.preferredContact} follow-up, or choose Email.`;
+    } else if (
+      formData.phone.trim() &&
+      formData.phone.replace(/\D/g, "").length < 7
+    ) {
+      errs.phone = "Please enter a valid phone number with country code.";
+    }
+
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -76,30 +96,48 @@ function ContactFormInner() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
-    if (!validate()) return;
+    if (!validate()) {
+      trackEvent("contact_form_error", { error_type: "validation" });
+      return;
+    }
 
     setIsSubmitting(true);
 
     try {
+      const utms = getStoredUtmAttribution();
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          sourceIntent: intentParam || undefined,
+          attribution: utms,
+        }),
       });
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         throw new Error(
-          errorData.error || "Unable to send inquiry right now. Please email hello@kalpriti.com directly."
+          errorData.error ||
+            "Unable to send inquiry right now. Please email hello@kalpriti.com directly."
         );
       }
 
+      trackEvent("contact_form_submitted", {
+        engagement: formData.engagement || "unspecified",
+        challenge: formData.challenge || "unspecified",
+        preferred_contact: formData.preferredContact,
+        source_intent: intentParam || "direct",
+      });
+
       setIsSubmitted(true);
-    } catch (err: any) {
-      setSubmitError(
-        err.message ||
-          "We could not reach the server. Please email Vaibhav directly at hello@kalpriti.com."
-      );
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "We could not reach the server. Please email Vaibhav directly at hello@kalpriti.com.";
+      trackEvent("contact_form_error", { error_type: "api_error" });
+      setSubmitError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -155,12 +193,14 @@ function ContactFormInner() {
             type="button"
             onClick={() => {
               setIsSubmitted(false);
+              formStartedRef.current = false;
               setFormData({
                 name: "",
                 email: "",
                 phone: "",
                 preferredContact: "Email",
                 company: "",
+                engagement: "",
                 challenge: "",
                 message: "",
               });
@@ -180,6 +220,18 @@ function ContactFormInner() {
       noValidate
       className="p-6 sm:p-10 lg:p-12 rounded-large border border-ink/10 bg-white/50 backdrop-blur-sm shadow-sm space-y-7"
     >
+      {/* Pre-selected Intent Context Banner */}
+      {intentContext && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-accent/5 border border-accent/20 text-xs text-ink/80">
+          <span>
+            <strong className="font-mono uppercase tracking-wider text-accent-deep mr-1.5">
+              Context:
+            </strong>
+            {intentContext}
+          </span>
+        </div>
+      )}
+
       {/* Error Banner if API submission fails */}
       {submitError && (
         <div className="p-4 sm:p-5 rounded-xl bg-accent/10 border border-accent/30 text-accent-deep space-y-1 animate-in fade-in">
@@ -198,13 +250,15 @@ function ContactFormInner() {
             htmlFor="name"
             className="block text-xs uppercase tracking-wider font-mono font-semibold text-ink/80 mb-2"
           >
-            Your Name & Role *
+            Your Name &amp; Role *
           </label>
           <input
             id="name"
             type="text"
             value={formData.name}
+            onFocus={markFormStarted}
             onChange={(e) => {
+              markFormStarted();
               setFormData({ ...formData, name: e.target.value });
               if (errors.name) setErrors({ ...errors, name: "" });
             }}
@@ -216,7 +270,7 @@ function ContactFormInner() {
           />
           {errors.name && (
             <p className="text-xs text-accent mt-1.5 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               {errors.name}
             </p>
           )}
@@ -233,7 +287,9 @@ function ContactFormInner() {
             id="email"
             type="email"
             value={formData.email}
+            onFocus={markFormStarted}
             onChange={(e) => {
+              markFormStarted();
               setFormData({ ...formData, email: e.target.value });
               if (errors.email) setErrors({ ...errors, email: "" });
             }}
@@ -248,7 +304,7 @@ function ContactFormInner() {
           </span>
           {errors.email && (
             <p className="text-xs text-accent mt-1 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               {errors.email}
             </p>
           )}
@@ -268,14 +324,18 @@ function ContactFormInner() {
             id="company"
             type="text"
             value={formData.company}
+            onFocus={markFormStarted}
             onChange={(e) => {
+              markFormStarted();
               setFormData({ ...formData, company: e.target.value });
               if (errors.company) setErrors({ ...errors, company: "" });
             }}
             placeholder="e.g. yourproduct.com"
             className={cn(
               "w-full px-4 py-3 rounded-xl bg-white/80 border text-sm text-ink placeholder:text-ink/35 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all",
-              errors.company ? "border-accent ring-1 ring-accent" : "border-ink/15"
+              errors.company
+                ? "border-accent ring-1 ring-accent"
+                : "border-ink/15"
             )}
           />
           <span className="text-[11px] text-ink/50 mt-1 block">
@@ -283,7 +343,7 @@ function ContactFormInner() {
           </span>
           {errors.company && (
             <p className="text-xs text-accent mt-1 flex items-center gap-1">
-              <AlertCircle className="w-3.5 h-3.5" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               {errors.company}
             </p>
           )}
@@ -294,27 +354,49 @@ function ContactFormInner() {
             htmlFor="phone"
             className="block text-xs uppercase tracking-wider font-mono font-semibold text-ink/80 mb-2"
           >
-            Phone / WhatsApp <span className="text-ink/40 font-normal lowercase">(optional)</span>
+            Phone / WhatsApp{" "}
+            <span className="text-ink/40 font-normal lowercase">
+              (optional unless WhatsApp/Call selected)
+            </span>
           </label>
           <input
             id="phone"
             type="tel"
             value={formData.phone}
+            onFocus={markFormStarted}
             onChange={(e) => {
+              markFormStarted();
               setFormData({ ...formData, phone: e.target.value });
+              if (errors.phone) setErrors({ ...errors, phone: "" });
             }}
             placeholder="+91 98765 43210"
-            className="w-full px-4 py-3 rounded-xl bg-white/80 border border-ink/15 text-sm text-ink placeholder:text-ink/35 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all"
+            className={cn(
+              "w-full px-4 py-3 rounded-xl bg-white/80 border text-sm text-ink placeholder:text-ink/35 focus:outline-none focus:ring-2 focus:ring-accent/50 focus:border-accent transition-all",
+              errors.phone ? "border-accent ring-1 ring-accent" : "border-ink/15"
+            )}
           />
-          <div className="flex items-center gap-2 mt-1.5">
+          {errors.phone && (
+            <p className="text-xs text-accent mt-1 flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              {errors.phone}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2 mt-2">
             <span className="text-[11px] text-ink/50">Preferred method:</span>
             {["Email", "WhatsApp", "Call"].map((m) => (
               <button
                 type="button"
                 key={m}
-                onClick={() => setFormData({ ...formData, preferredContact: m })}
+                aria-pressed={formData.preferredContact === m}
+                onClick={() => {
+                  markFormStarted();
+                  setFormData({ ...formData, preferredContact: m });
+                  if (m === "Email" && errors.phone) {
+                    setErrors({ ...errors, phone: "" });
+                  }
+                }}
                 className={cn(
-                  "text-[10px] px-2 py-0.5 rounded-full border transition-all cursor-pointer",
+                  "text-[11px] px-2.5 py-1 rounded-full border transition-all cursor-pointer",
                   formData.preferredContact === m
                     ? "bg-accent/10 border-accent text-accent-deep font-semibold"
                     : "bg-white/60 border-ink/10 text-ink/60 hover:text-ink"
@@ -327,27 +409,63 @@ function ContactFormInner() {
         </div>
       </div>
 
-      {/* Field 3: What is making it hard to explain? (Optional quick pills) */}
+      {/* Field 3: Interested Engagement (Optional quick pills) */}
       <div>
         <label className="block text-xs uppercase tracking-wider font-mono font-semibold text-ink/80 mb-1.5">
-          Primary Communication Challenge <span className="text-ink/40 font-normal lowercase">(optional)</span>
+          {contact.fields.engagement.label}{" "}
+          <span className="text-ink/40 font-normal lowercase">(optional)</span>
+        </label>
+        <span className="text-[11px] text-ink/50 mb-3 block">
+          {contact.fields.engagement.helper}
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {contact.fields.engagement.options.map((opt) => {
+            const isSelected = formData.engagement === opt;
+            return (
+              <button
+                type="button"
+                key={opt}
+                aria-pressed={isSelected}
+                onClick={() => {
+                  markFormStarted();
+                  setFormData({
+                    ...formData,
+                    engagement: isSelected ? "" : opt,
+                  });
+                }}
+                className={cn(
+                  "text-left p-2.5 rounded-xl text-xs font-medium border transition-all cursor-pointer focus-visible:outline-accent",
+                  isSelected
+                    ? "bg-accent/10 border-accent text-accent-deep font-semibold"
+                    : "bg-white/60 border-ink/10 text-ink/80 hover:bg-white/90 hover:border-ink/20"
+                )}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Field 4: Primary Communication Challenge (Optional quick pills) */}
+      <div>
+        <label className="block text-xs uppercase tracking-wider font-mono font-semibold text-ink/80 mb-1.5">
+          {contact.fields.challenge.label}{" "}
+          <span className="text-ink/40 font-normal lowercase">(optional)</span>
         </label>
         <span className="text-[11px] text-ink/50 mb-3 block">
           Select what sounds closest, or describe below.
         </span>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {[
-            "Customers don't understand what the product does",
-            "We're preparing for a major product launch",
-            "Buyers compare us mainly on price",
-            "Our ads get clicks but visitors don't inquire",
-          ].map((opt) => {
+          {contact.fields.challenge.options.map((opt) => {
             const isSelected = formData.challenge === opt;
             return (
               <button
                 type="button"
                 key={opt}
+                aria-pressed={isSelected}
                 onClick={() => {
+                  markFormStarted();
                   setFormData({
                     ...formData,
                     challenge: isSelected ? "" : opt,
@@ -367,19 +485,22 @@ function ContactFormInner() {
         </div>
       </div>
 
-      {/* Field 4: Optional note on what you're trying to launch */}
+      {/* Field 5: Optional note on what you're trying to launch */}
       <div>
         <label
           htmlFor="message"
           className="block text-xs uppercase tracking-wider font-mono font-semibold text-ink/80 mb-2"
         >
-          What are you trying to launch or communicate? <span className="text-ink/40 font-normal lowercase">(optional)</span>
+          What are you trying to launch or communicate?{" "}
+          <span className="text-ink/40 font-normal lowercase">(optional)</span>
         </label>
         <textarea
           id="message"
           rows={3}
           value={formData.message}
+          onFocus={markFormStarted}
           onChange={(e) => {
+            markFormStarted();
             setFormData({ ...formData, message: e.target.value });
           }}
           placeholder="A sentence or two about your product or launch timeline is plenty."
@@ -409,7 +530,8 @@ function ContactFormInner() {
           )}
         </Button>
         <p className="text-xs text-ink/60">
-          No hard sales pitch. If we aren&apos;t the right fit, we will tell you straight away.
+          No hard sales pitch. If we aren&apos;t the right fit, we will tell you
+          straight away.
         </p>
       </div>
     </form>
@@ -417,8 +539,6 @@ function ContactFormInner() {
 }
 
 export default function ContactPage() {
-  const { contact } = siteContent;
-
   return (
     <div className="w-full">
       {/* Header */}
@@ -432,7 +552,9 @@ export default function ContactPage() {
               Discuss a Campaign.
             </Heading>
             <Text size="lead" className="mx-auto text-ink/80 max-w-xl">
-              Tell us what you make and what you are trying to communicate. Vaibhav will review it and reply personally within 24 hours to schedule a 30-minute discovery call.
+              Tell us what you make and what you are trying to communicate.
+              Vaibhav will review it and reply personally within 24 hours to
+              schedule a 30-minute discovery call.
             </Text>
           </div>
         </Container>

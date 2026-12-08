@@ -4,6 +4,7 @@ import { Section } from "@/components/ui/Section";
 import { Heading } from "@/components/ui/Heading";
 import { Text } from "@/components/ui/Text";
 import { Button } from "@/components/ui/Button";
+import { TrackedExternalLink } from "@/components/analytics/TrackedExternalLink";
 
 export const metadata = {
   title: "Privacy Policy — KalpRiti",
@@ -66,12 +67,16 @@ export default function PrivacyPage() {
               </h2>
               <p>
                 Your submitted enquiries are delivered securely to our studio inbox and inquiry dashboard. If at any point you wish for your details to be permanently deleted from our records, simply write to us at{" "}
-                <a
+                <TrackedExternalLink
                   href="mailto:hello@kalpriti.com"
+                  target="_self"
+                  rel={undefined}
+                  trackName="email_clicked"
+                  trackParams={{ location: "privacy_notice" }}
                   className="text-accent underline font-medium hover:text-accent-deep"
                 >
                   hello@kalpriti.com
-                </a>
+                </TrackedExternalLink>
                 , and we will delete your records within 48 hours.
               </p>
             </div>

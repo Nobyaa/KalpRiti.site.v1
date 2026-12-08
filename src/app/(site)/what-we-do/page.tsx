@@ -76,7 +76,16 @@ export default function WhatWeDoPage() {
                   </div>
 
                   <div>
-                    <Button href={`/contact?intent=${offer.id}`} size="md">
+                    <Button
+                      href={`/contact?intent=${offer.id}`}
+                      size="md"
+                      trackName="cta_clicked"
+                      trackParams={{
+                        location: "what_we_do_offer",
+                        intent: offer.id,
+                        label: offer.title,
+                      }}
+                    >
                       Discuss This Engagement
                     </Button>
                   </div>
@@ -221,7 +230,12 @@ export default function WhatWeDoPage() {
           </div>
 
           <div className="mt-16 text-center">
-            <Button href="/contact" size="lg">
+            <Button
+              href="/contact"
+              size="lg"
+              trackName="cta_clicked"
+              trackParams={{ location: "what_we_do_closing", label: "Discuss a Campaign" }}
+            >
               Discuss a Campaign
             </Button>
           </div>

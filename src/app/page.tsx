@@ -11,7 +11,8 @@ import { Hairline } from "@/components/ui/Hairline";
 import { Reveal } from "@/components/ui/Reveal";
 import { InteractiveDemo } from "@/components/home/InteractiveDemo";
 import { siteContent } from "@/content/siteContent";
-import { ArrowUpRight, Play, Sparkles, Video, Box, ArrowRight } from "lucide-react";
+import { TrackedLink } from "@/components/analytics/TrackedLink";
+import { Play, Sparkles, Video } from "lucide-react";
 
 export default function HomePage() {
   const { home } = siteContent;
@@ -70,13 +71,20 @@ export default function HomePage() {
 
             <Reveal delay={0.3}>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-3">
-                <Button href={home.hero.buttons.primary.href} size="lg">
+                <Button
+                  href={home.hero.buttons.primary.href}
+                  size="lg"
+                  trackName="cta_clicked"
+                  trackParams={{ location: "hero", label: home.hero.buttons.primary.label }}
+                >
                   {home.hero.buttons.primary.label}
                 </Button>
                 <Button
                   href={home.hero.buttons.secondary.href}
                   variant="secondary"
                   size="lg"
+                  trackName="cta_clicked"
+                  trackParams={{ location: "hero_secondary", label: home.hero.buttons.secondary.label }}
                 >
                   {home.hero.buttons.secondary.label}
                 </Button>
@@ -203,29 +211,35 @@ export default function HomePage() {
                 {home.workPreview.text}
               </Text>
               <div>
-                <Button href={home.workPreview.link.href} variant="outline" size="md">
+                <Button
+                  href={home.workPreview.link.href}
+                  variant="outline"
+                  size="md"
+                  trackName="keus_poc_launched"
+                  trackParams={{ location: "home_work_preview_cta" }}
+                >
                   {home.workPreview.link.label}
                 </Button>
               </div>
             </div>
 
             <div className="lg:col-span-7">
-              <Glass className="p-6 sm:p-8 border-accent/20 bg-gradient-to-br from-white/70 to-highlight/20 relative group">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full bg-accent" />
+              <Glass className="p-5 sm:p-8 border-accent/20 bg-gradient-to-br from-white/70 to-highlight/20 relative group">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-accent shrink-0" />
                     <span className="text-xs font-mono font-medium text-ink/70">
-                      Keus Smart Home · Adfilm & WebGL POC
+                      Keus Smart Home · Adfilm &amp; Interactive POC
                     </span>
                   </div>
-                  <span className="text-xs bg-ink/5 border border-ink/10 px-2.5 py-1 rounded-full font-mono text-ink/60">
+                  <span className="text-[11px] sm:text-xs bg-ink/5 border border-ink/10 px-2.5 py-1 rounded-full font-mono text-ink/60 whitespace-nowrap shrink-0">
                     Self-Initiated Concept
                   </span>
                 </div>
                 
                 {/* Visual Preview Box */}
-                <div className="aspect-video w-full rounded-xl bg-ink text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden shadow-md">
-                  <div className="flex items-center justify-between">
+                <div className="min-h-[248px] sm:min-h-0 sm:aspect-video w-full rounded-xl bg-ink text-white p-5 sm:p-8 flex flex-col justify-between gap-5 sm:gap-2 relative overflow-hidden shadow-md">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-mono text-white/70 tracking-wider">
                       &ldquo;Test Your Absence&rdquo;
                     </span>
@@ -234,28 +248,30 @@ export default function HomePage() {
                         <Video className="w-3 h-3" /> Film
                       </span>
                       <span className="inline-flex items-center gap-1 text-[11px] bg-accent/30 border border-accent/40 px-2.5 py-0.5 rounded-full text-white">
-                        <Box className="w-3 h-3" /> WebGL
+                        <Sparkles className="w-3 h-3" /> Interactive
                       </span>
                     </div>
                   </div>
 
                   <div className="space-y-2 max-w-md">
-                    <h4 className="font-heading font-bold text-xl sm:text-2xl text-white">
-                      From an emotional story into a choice-driven <span className="font-sans font-bold">3</span>D experience.
+                    <h4 className="font-heading font-bold text-xl sm:text-2xl text-white leading-snug">
+                      From an emotional story into a choice-driven interactive experience.
                     </h4>
-                    <p className="text-xs text-white/70 leading-relaxed">
+                    <p className="text-xs sm:text-sm text-white/75 leading-relaxed">
                       How we answered post-installation reliability concerns before customers had to ask.
                     </p>
                   </div>
 
-                  <div className="pt-2">
-                    <Link
+                  <div className="pt-1">
+                    <TrackedLink
                       href="/work"
-                      className="inline-flex items-center gap-2 text-xs font-semibold text-highlight hover:text-white transition-colors"
+                      trackName="keus_poc_launched"
+                      trackParams={{ location: "home_work_preview_card" }}
+                      className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-highlight hover:text-white transition-colors"
                     >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>Watch Film & Launch 3D Demo</span>
-                    </Link>
+                      <Play className="w-3.5 h-3.5 fill-current shrink-0" />
+                      <span>Watch Film &amp; Launch Interactive Demo</span>
+                    </TrackedLink>
                   </div>
                 </div>
               </Glass>
@@ -349,7 +365,13 @@ export default function HomePage() {
               {home.closingCta.heading}
             </Heading>
             <div>
-              <Button href={home.closingCta.button.href} size="lg" className="shadow-lg">
+              <Button
+                href={home.closingCta.button.href}
+                size="lg"
+                className="shadow-lg"
+                trackName="cta_clicked"
+                trackParams={{ location: "closing_cta", label: home.closingCta.button.label }}
+              >
                 {home.closingCta.button.label}
               </Button>
             </div>

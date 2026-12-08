@@ -111,7 +111,12 @@ export default function WorkPage() {
               <p className="text-xs sm:text-sm text-ink/60">
                 {work.footerNote}
               </p>
-              <Button href="/contact" size="md">
+              <Button
+                href="/contact"
+                size="md"
+                trackName="cta_clicked"
+                trackParams={{ location: "work_closing", label: "Discuss a Campaign" }}
+              >
                 Discuss a Campaign
               </Button>
             </div>

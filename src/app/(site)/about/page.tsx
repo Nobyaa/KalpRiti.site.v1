@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Hairline } from "@/components/ui/Hairline";
 import { siteContent } from "@/content/siteContent";
 import { ArrowUpRight } from "lucide-react";
+import { TrackedExternalLink } from "@/components/analytics/TrackedExternalLink";
 
 export const metadata = {
   title: "About — Founder-Led on Purpose",
@@ -65,10 +66,10 @@ export default function AboutPage() {
               </div>
 
               {/* Founder LinkedIn Link */}
-              <a
+              <TrackedExternalLink
                 href={socials.founderLinkedIn}
-                target="_blank"
-                rel="noopener noreferrer"
+                trackName="social_clicked"
+                trackParams={{ platform: "founder_linkedin", location: "about" }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-ink/5 hover:bg-accent/10 border border-ink/10 hover:border-accent/30 text-ink/80 hover:text-accent transition-all text-xs font-semibold self-start sm:self-auto focus-visible:outline-accent"
               >
                 <svg
@@ -80,7 +81,7 @@ export default function AboutPage() {
                 </svg>
                 <span>Connect on LinkedIn</span>
                 <ArrowUpRight className="w-3 h-3 opacity-70" />
-              </a>
+              </TrackedExternalLink>
             </div>
 
             <div className="space-y-5 text-base sm:text-lg text-ink/85 leading-relaxed font-normal">
@@ -122,7 +123,12 @@ export default function AboutPage() {
               <p className="text-xs text-ink/60">
                 Let&apos;s build an interadaptive campaign for your product.
               </p>
-              <Button href="/contact" size="md">
+              <Button
+                href="/contact"
+                size="md"
+                trackName="cta_clicked"
+                trackParams={{ location: "about_closing", label: "Discuss a Campaign" }}
+              >
                 Discuss a Campaign
               </Button>
             </div>

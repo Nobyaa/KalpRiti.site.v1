@@ -1,8 +1,10 @@
+import React, { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { altone, qurova } from "@/lib/fonts";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { MotionProvider } from "@/components/ui/MotionProvider";
+import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import "./globals.css";
 
 export const viewport: Viewport = {
@@ -82,6 +84,7 @@ export default function RootLayout({
     },
     knowsAbout: [
       "Interadaptive Campaigns",
+      "Interactive Digital Experiences",
       "Creative Strategy",
       "Consumer Tech Marketing",
       "Smart Home Marketing",
@@ -99,6 +102,9 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-screen flex flex-col font-sans bg-bg text-ink selection:bg-highlight selection:text-ink antialiased">
+        <Suspense fallback={null}>
+          <GoogleAnalytics />
+        </Suspense>
         <MotionProvider>
           <Navbar />
           <main className="flex-1 flex flex-col">{children}</main>

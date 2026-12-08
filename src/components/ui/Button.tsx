@@ -1,6 +1,9 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { KalpRitiGAEvent, trackEvent } from "@/lib/analytics";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "link";
@@ -8,6 +11,8 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   href?: string;
   children: React.ReactNode;
   className?: string;
+  trackName?: KalpRitiGAEvent;
+  trackParams?: Record<string, string | number | boolean | undefined>;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -16,8 +21,16 @@ export const Button: React.FC<ButtonProps> = ({
   href,
   children,
   className,
+  trackName,
+  trackParams,
+  onClick,
   ...props
 }) => {
+  const handleTracking = () => {
+    if (trackName) {
+      trackEvent(trackName, trackParams);
+    }
+  };
   const baseStyles =
     "inline-flex items-center justify-center font-medium transition-all duration-200 select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-accent active:scale-[0.98]";
 
@@ -46,14 +59,21 @@ export const Button: React.FC<ButtonProps> = ({
 
   if (href) {
     return (
-      <Link href={href} className={resolvedClass}>
+      <Link href={href} className={resolvedClass} onClick={handleTracking}>
         {children}
       </Link>
     );
   }
 
   return (
-    <button className={resolvedClass} {...props}>
+    <button
+      className={resolvedClass}
+      onClick={(e) => {
+        handleTracking();
+        onClick?.(e);
+      }}
+      {...props}
+    >
       {children}
     </button>
   );
